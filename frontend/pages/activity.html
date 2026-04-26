@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity History — Smart UMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+  <!-- ── Topbar ── -->
+  <nav class="topbar">
+    <a href="dashboard.html" class="topbar-brand">🛡 SMART UMS</a>
+    <div class="topbar-nav">
+      <a href="dashboard.html"   class="nav-link">🏠 Dashboard</a>
+      <a href="search.html"      class="nav-link">🔍 Search</a>
+      <a href="profile.html"     class="nav-link">✏️ Profile</a>
+      <a href="activity.html"    class="nav-link active">📜 Activity</a>
+      <a href="password-ai.html" class="nav-link">🤖 Password AI</a>
+    </div>
+    <div class="topbar-user">
+      <div class="user-avatar" id="avatarEl">??</div>
+      <button class="btn btn-ghost btn-danger" id="logoutBtn" style="padding:0.4rem 0.8rem;font-size:0.8rem">Logout</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 class="page-header-title">📜 Activity History</h1>
+        <p class="page-header-sub">Complete log of your account actions</p>
+      </div>
+      <div id="totalCount" style="font-family:var(--font-mono);font-size:0.85rem;color:var(--text-muted)"></div>
+    </div>
+
+    <!-- Summary badges -->
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem" id="summaryBadges"></div>
+
+    <!-- Activity Log Card -->
+    <div class="card">
+      <div class="card-title">Full Timeline</div>
+      <div class="card-subtitle">Last 50 actions • newest first</div>
+      <div id="activityContainer">
+        <div class="empty-state"><div class="empty-icon"><span class="spinner"></span></div><p>Loading activity...</p></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/app.js"></script>
+  <script>
+    if (!Auth.requireAuth()) throw new Error();
+
+    // Topbar
+    (() => {
+      const user = Auth.getUser();
+      const el = document.getElementById('avatarEl');
+      if (el && user) el.textContent = getInitials(user.username);
+      document.getElementById('logoutBtn')?.addEventListener('click', () => {
+        Auth.clear(); window.location.href = 'login.html';
+      });
+    })();
+
+    const colorMap  = { REGISTER: 'var(--accent-green)', LOGIN: 'var(--accent-cyan)', PROFILE_UPDATE: 'var(--accent-amber)' };
+    const badgeMap  = { REGISTER: 'badge-green', LOGIN: 'badge-cyan', PROFILE_UPDATE: 'badge-amber' };
+    const iconMap   = { REGISTER: '🎉', LOGIN: '🔓', PROFILE_UPDATE: '✏️' };
+    const labelMap  = { REGISTER: 'Registered', LOGIN: 'Logged In', PROFILE_UPDATE: 'Profile Updated' };
+
+    async function loadActivity() {
+      const container = document.getElementById('activityContainer');
+      const { ok, data } = await apiFetch('/activity');
+
+      if (!ok) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠</div><p>Failed to load activity.</p></div>`;
+        return;
+      }
+
+      const { activities } = data;
+
+      if (!activities.length) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>No activity recorded yet.</p></div>`;
+        return;
+      }
+
+      // Summary counts
+      document.getElementById('totalCount').textContent = `${activities.length} total events`;
+      const counts = {};
+      activities.forEach(a => counts[a.action] = (counts[a.action] || 0) + 1);
+      document.getElementById('summaryBadges').innerHTML = Object.entries(counts).map(([action, count]) => `
+        <span class="badge ${badgeMap[action] || 'badge-purple'}" style="padding:0.4rem 0.85rem;font-size:0.8rem">
+          ${iconMap[action] || '📌'} ${labelMap[action] || action}: ${count}
+        </span>
+      `).join('');
+
+      // Render timeline
+      container.innerHTML = activities.map((act, i) => `
+        <div class="activity-item" style="animation:fadeIn 0.3s ease ${i * 0.03}s both">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0">
+            <div class="activity-dot" style="background:${colorMap[act.action] || 'var(--accent-purple)'}"></div>
+            ${i < activities.length - 1 ? `<div style="width:1px;flex:1;background:var(--border);min-height:16px"></div>` : ''}
+          </div>
+          <div class="activity-content">
+            <div class="activity-action">
+              ${iconMap[act.action] || '📌'} ${labelMap[act.action] || act.action.replace('_', ' ')}
+            </div>
+            <div class="activity-detail">${act.details || 'No details recorded'}</div>
+          </div>
+          <div class="activity-time">
+            <div>${timeAgo(act.timestamp)}</div>
+            <div style="font-size:0.68rem;margin-top:0.2rem;opacity:0.7">${formatDateTime(act.timestamp)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    loadActivity();
+  </script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — Smart UMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <div class="auth-card">
+
+      <!-- Brand -->
+      <div class="brand">
+        <div class="brand-icon">🛡</div>
+        <div>
+          <div class="brand-text">SMART UMS</div>
+          <div class="brand-sub">User Management System</div>
+        </div>
+      </div>
+
+      <h1 class="page-title">Create Account</h1>
+      <p class="page-subtitle">Join the system. Secure. Smart. Instant.</p>
+
+      <!-- Alert -->
+      <div class="alert" id="alertMsg" role="alert"></div>
+
+      <!-- Form -->
+      <form id="registerForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          <input class="form-input" type="text" id="username" placeholder="e.g. john_doe" autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <input class="form-input" type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div style="position:relative">
+            <input class="form-input" type="password" id="password" placeholder="Create a strong password" autocomplete="new-password" style="padding-right:3rem" />
+            <button type="button" id="togglePwd" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted)">👁</button>
+          </div>
+
+          <!-- Live Password Strength -->
+          <div id="strengthSection" style="display:none;margin-top:0.75rem">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:0.78rem;font-family:var(--font-mono);color:var(--text-muted)">Strength:</span>
+              <span id="strengthLabel" style="font-size:0.78rem;font-weight:600;font-family:var(--font-mono)"></span>
+            </div>
+            <div class="strength-bar-wrap">
+              <div class="strength-bar-fill" id="strengthBar" style="width:0%"></div>
+            </div>
+            <ul class="check-list" id="checkList">
+              <li id="chk-length"><span>○</span> Min 8 chars</li>
+              <li id="chk-upper"><span>○</span> Uppercase</li>
+              <li id="chk-number"><span>○</span> Number</li>
+              <li id="chk-special"><span>○</span> Symbol</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirmPassword">Confirm Password</label>
+          <input class="form-input" type="password" id="confirmPassword" placeholder="Repeat your password" autocomplete="new-password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+          Create Account
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="login.html">Sign In</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    Auth.requireGuest();
+
+    const form        = document.getElementById('registerForm');
+    const alertMsg    = document.getElementById('alertMsg');
+    const submitBtn   = document.getElementById('submitBtn');
+    const pwdInput    = document.getElementById('password');
+    const togglePwd   = document.getElementById('togglePwd');
+    const strengthSec = document.getElementById('strengthSection');
+    const strengthBar = document.getElementById('strengthBar');
+    const strengthLbl = document.getElementById('strengthLabel');
+
+    // ── Toggle password visibility
+    togglePwd.addEventListener('click', () => {
+      const type = pwdInput.type === 'password' ? 'text' : 'password';
+      pwdInput.type = type;
+      togglePwd.textContent = type === 'password' ? '👁' : '🙈';
+    });
+
+    // ── Live password strength
+    pwdInput.addEventListener('input', async () => {
+      const pwd = pwdInput.value;
+      if (!pwd) { strengthSec.style.display = 'none'; return; }
+      strengthSec.style.display = 'block';
+
+      // Quick local check for UI
+      const checks = {
+        length:  pwd.length >= 8,
+        upper:   /[A-Z]/.test(pwd),
+        number:  /[0-9]/.test(pwd),
+        special: /[!@#$%^&*(),.?":{}|<>]/.test(pwd),
+      };
+
+      ['length','upper','number','special'].forEach(key => {
+        const el = document.getElementById(`chk-${key}`);
+        if (checks[key]) {
+          el.className = 'pass';
+          el.innerHTML = `<span>✓</span> ${el.textContent.replace('○ ','').replace('✓ ','')}`;
+        } else {
+          el.className = 'fail';
+          el.innerHTML = `<span>○</span> ${el.textContent.replace('✓ ','').replace('○ ','')}`;
+        }
+      });
+
+      // Call backend for full analysis
+      try {
+        const res = await apiFetch('/password-check', { method:'POST', body: { password: pwd } });
+        if (res.ok) {
+          const { strength, percentage, color } = res.data;
+          strengthBar.style.width = percentage + '%';
+          strengthBar.style.background = color;
+          strengthLbl.style.color = color;
+          strengthLbl.textContent = strength;
+        }
+      } catch(e) { /* ignore */ }
+    });
+
+    // ── Form Submit
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlert(alertMsg);
+
+      const username        = document.getElementById('username').value.trim();
+      const email           = document.getElementById('email').value.trim();
+      const password        = pwdInput.value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      if (!username || !email || !password || !confirmPassword) {
+        return showAlert(alertMsg, 'Please fill in all fields.');
+      }
+
+      if (password !== confirmPassword) {
+        return showAlert(alertMsg, 'Passwords do not match.');
+      }
+
+      setLoading(submitBtn, true);
+
+      const { ok, data } = await apiFetch('/register', {
+        method: 'POST',
+        body: { username, email, password }
+      });
+
+      setLoading(submitBtn, false);
+
+      if (ok) {
+        showAlert(alertMsg, data.message || 'Registration successful!', 'success');
+        setTimeout(() => window.location.href = 'login.html', 1800);
+      } else {
+        showAlert(alertMsg, data.error || 'Registration failed.');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile — Smart UMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <!-- ── Topbar ── -->
+    <nav class="topbar">
+      <a href="dashboard.html" class="topbar-brand">🛡 SMART UMS</a>
+      <div class="topbar-nav">
+        <a href="dashboard.html" class="nav-link">🏠 Dashboard</a>
+        <a href="search.html" class="nav-link">🔍 Search</a>
+        <a href="profile.html" class="nav-link active">✏️ Profile</a>
+        <a href="activity.html" class="nav-link">📜 Activity</a>
+        <a href="password-ai.html" class="nav-link">🤖 Password AI</a>
+      </div>
+      <div class="topbar-user">
+        <div class="user-avatar" id="avatarEl">??</div>
+        <button
+          class="btn btn-ghost btn-danger"
+          id="logoutBtn"
+          style="padding: 0.4rem 0.8rem; font-size: 0.8rem"
+        >
+          Logout
+        </button>
+      </div>
+    </nav>
+
+    <main class="main-content" style="max-width: 700px">
+      <div class="page-header">
+        <div>
+          <h1 class="page-header-title">✏️ Profile Management</h1>
+          <p class="page-header-sub">Update your account information</p>
+        </div>
+      </div>
+
+      <!-- Profile Card -->
+      <div class="card" style="margin-bottom: 1.5rem">
+        <div style="text-align: center; padding: 1rem 0">
+          <div class="profile-avatar-lg" id="profileAvatar">??</div>
+          <div
+            style="
+              font-family: var(--font-head);
+              font-size: 1.4rem;
+              font-weight: 700;
+            "
+            id="profileName"
+          >
+            Loading...
+          </div>
+          <div
+            style="
+              font-size: 0.85rem;
+              color: var(--text-muted);
+              font-family: var(--font-mono);
+              margin-top: 0.25rem;
+            "
+            id="profileEmail"
+          >
+            —
+          </div>
+          <div style="margin-top: 0.75rem">
+            <span class="badge badge-green">● Active Account</span>
+            <span
+              class="badge badge-cyan"
+              style="margin-left: 0.5rem"
+              id="profileJoined"
+              >—</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit Form -->
+      <div class="card">
+        <div class="card-title">Edit Details</div>
+        <div class="card-subtitle">
+          Changes are saved to the database immediately
+        </div>
+
+        <div class="alert" id="alertMsg"></div>
+
+        <form id="profileForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="newUsername">New Username</label>
+            <input
+              class="form-input"
+              type="text"
+              id="newUsername"
+              placeholder="Enter new username"
+            />
+            <div
+              style="
+                font-size: 0.75rem;
+                color: var(--text-muted);
+                margin-top: 0.4rem;
+                font-family: var(--font-mono);
+              "
+            >
+              Leave blank to keep current username
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="newEmail">New Email Address</label>
+            <input
+              class="form-input"
+              type="email"
+              id="newEmail"
+              placeholder="Enter new email"
+            />
+            <div
+              style="
+                font-size: 0.75rem;
+                color: var(--text-muted);
+                margin-top: 0.4rem;
+                font-family: var(--font-mono);
+              "
+            >
+              Leave blank to keep current email
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              id="saveBtn"
+              style="flex: 1; min-width: 140px"
+            >
+              Save Changes
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              id="resetBtn"
+              style="flex: 0 0 auto"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Change Password Card -->
+      <div
+        class="card"
+        style="margin-top: 1.5rem; border-color: var(--accent-amber)"
+      >
+        <div class="card-title">🔐 Change Password</div>
+        <div class="card-subtitle">
+          Update your password to keep your account secure
+        </div>
+
+        <div class="alert" id="pwdAlertMsg"></div>
+
+        <form id="changePasswordForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="currentPwd">Current Password</label>
+            <input
+              class="form-input"
+              type="password"
+              id="currentPwd"
+              placeholder="Enter your current password"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="newPwd">New Password</label>
+            <input
+              class="form-input"
+              type="password"
+              id="newPwd"
+              placeholder="Enter new password"
+              autocomplete="new-password"
+            />
+            <div
+              style="
+                font-size: 0.75rem;
+                color: var(--text-muted);
+                margin-top: 0.4rem;
+              "
+            >
+              Min 8 chars, 1 uppercase, 1 number, 1 special char
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="confirmPwd"
+              >Confirm New Password</label
+            >
+            <input
+              class="form-input"
+              type="password"
+              id="confirmPwd"
+              placeholder="Confirm new password"
+              autocomplete="new-password"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            id="changePwdBtn"
+            style="width: 100%"
+          >
+            Update Password
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <script src="../js/app.js"></script>
+    <script>
+      if (!Auth.requireAuth()) throw new Error();
+
+      // Topbar
+      (() => {
+        const user = Auth.getUser();
+        const el = document.getElementById("avatarEl");
+        if (el && user) el.textContent = getInitials(user.username);
+        document.getElementById("logoutBtn")?.addEventListener("click", () => {
+          Auth.clear();
+          window.location.href = "login.html";
+        });
+      })();
+
+      const alertMsg = document.getElementById("alertMsg");
+      const saveBtn = document.getElementById("saveBtn");
+
+      // Load current profile
+      async function loadProfile() {
+        const { ok, data } = await apiFetch("/me");
+        if (!ok) {
+          Auth.clear();
+          window.location.href = "login.html";
+          return;
+        }
+
+        document.getElementById("profileAvatar").textContent = getInitials(
+          data.username,
+        );
+        document.getElementById("profileName").textContent = data.username;
+        document.getElementById("profileEmail").textContent = data.email;
+        document.getElementById("profileJoined").textContent =
+          "Joined " + formatDate(data.createdAt);
+        document.getElementById("avatarEl").textContent = getInitials(
+          data.username,
+        );
+      }
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        document.getElementById("newUsername").value = "";
+        document.getElementById("newEmail").value = "";
+        hideAlert(alertMsg);
+      });
+
+      document
+        .getElementById("profileForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          hideAlert(alertMsg);
+
+          const username = document.getElementById("newUsername").value.trim();
+          const email = document.getElementById("newEmail").value.trim();
+
+          if (!username && !email) {
+            return showAlert(
+              alertMsg,
+              "Please enter at least one field to update.",
+            );
+          }
+
+          setLoading(saveBtn, true);
+
+          const body = {};
+          if (username) body.username = username;
+          if (email) body.email = email;
+
+          const { ok, data } = await apiFetch("/profile", {
+            method: "PUT",
+            body,
+          });
+          setLoading(saveBtn, false);
+
+          if (ok) {
+            // Update stored user
+            const currentUser = Auth.getUser();
+            const updatedUser = { ...currentUser, ...data.user };
+            Auth.setSession(Auth.getToken(), updatedUser);
+
+            showAlert(alertMsg, "Profile updated successfully!", "success");
+            document.getElementById("newUsername").value = "";
+            document.getElementById("newEmail").value = "";
+            await loadProfile();
+          } else {
+            showAlert(alertMsg, data.error || "Update failed.");
+          }
+        });
+
+      // Change Password Handler
+      const pwdAlertMsg = document.getElementById("pwdAlertMsg");
+      const changePwdBtn = document.getElementById("changePwdBtn");
+
+      document
+        .getElementById("changePasswordForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          hideAlert(pwdAlertMsg);
+
+          const currentPwd = document.getElementById("currentPwd").value;
+          const newPwd = document.getElementById("newPwd").value;
+          const confirmPwd = document.getElementById("confirmPwd").value;
+
+          if (!currentPwd || !newPwd || !confirmPwd) {
+            return showAlert(
+              pwdAlertMsg,
+              "Please fill in all password fields.",
+            );
+          }
+
+          if (newPwd !== confirmPwd) {
+            return showAlert(pwdAlertMsg, "New passwords do not match.");
+          }
+
+          if (newPwd.length < 8) {
+            return showAlert(
+              pwdAlertMsg,
+              "Password must be at least 8 characters.",
+            );
+          }
+
+          setLoading(changePwdBtn, true);
+
+          const { ok, data } = await apiFetch("/change-password", {
+            method: "POST",
+            body: { currentPassword: currentPwd, newPassword: newPwd },
+          });
+
+          setLoading(changePwdBtn, false);
+
+          if (ok) {
+            showAlert(pwdAlertMsg, "Password changed successfully!", "success");
+            document.getElementById("currentPwd").value = "";
+            document.getElementById("newPwd").value = "";
+            document.getElementById("confirmPwd").value = "";
+          } else {
+            showAlert(pwdAlertMsg, data.error || "Password change failed.");
+          }
+        });
+
+      loadProfile();
+    </script>
+  </body>
+</html>

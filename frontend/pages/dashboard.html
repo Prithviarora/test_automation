@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard — Smart UMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <!-- ── Top Navigation Bar ── -->
+    <nav class="topbar">
+      <a href="dashboard.html" class="topbar-brand">🛡 SMART UMS</a>
+
+      <div class="topbar-nav">
+        <a href="dashboard.html" class="nav-link">🏠 Dashboard</a>
+        <a href="search.html" class="nav-link">🔍 Search</a>
+        <a href="profile.html" class="nav-link">✏️ Profile</a>
+        <a href="activity.html" class="nav-link">📜 Activity</a>
+        <a href="password-ai.html" class="nav-link">🤖 Password AI</a>
+      </div>
+
+      <div class="topbar-user">
+        <div class="user-avatar" id="avatarEl">??</div>
+        <span
+          style="font-size: 0.875rem; color: var(--text-secondary)"
+          id="topbarUsername"
+        ></span>
+        <button
+          class="btn btn-ghost btn-danger"
+          id="logoutBtn"
+          style="padding: 0.4rem 0.8rem; font-size: 0.8rem"
+        >
+          Logout
+        </button>
+      </div>
+    </nav>
+
+    <!-- ── Main Content ── -->
+    <main class="main-content">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-header-title" id="welcomeMsg">Welcome back! 👋</h1>
+          <p class="page-header-sub" id="subMsg">Loading your dashboard...</p>
+        </div>
+        <div
+          style="
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: right;
+          "
+        >
+          <div id="currentDate">--</div>
+          <div id="currentTime" style="color: var(--accent-cyan)">--:--</div>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-grid" id="statGrid">
+        <div class="stat-card" style="--stat-color: var(--accent-cyan)">
+          <div class="stat-icon">👤</div>
+          <div class="stat-value" id="statUsername">—</div>
+          <div class="stat-label">Username</div>
+        </div>
+        <div class="stat-card" style="--stat-color: var(--accent-purple)">
+          <div class="stat-icon">📧</div>
+          <div
+            class="stat-value"
+            id="statEmail"
+            style="font-size: 1rem; padding-top: 0.5rem"
+          >
+            —
+          </div>
+          <div class="stat-label">Email</div>
+        </div>
+        <div class="stat-card" style="--stat-color: var(--accent-green)">
+          <div class="stat-icon">📅</div>
+          <div
+            class="stat-value"
+            id="statJoined"
+            style="font-size: 1rem; padding-top: 0.5rem"
+          >
+            —
+          </div>
+          <div class="stat-label">Member Since</div>
+        </div>
+        <div class="stat-card" style="--stat-color: var(--accent-amber)">
+          <div class="stat-icon">🕐</div>
+          <div
+            class="stat-value"
+            id="statLastLogin"
+            style="font-size: 0.95rem; padding-top: 0.5rem"
+          >
+            —
+          </div>
+          <div class="stat-label">Last Login</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card" style="margin-bottom: 1.5rem">
+        <div class="card-title">🚀 Quick Actions</div>
+        <div class="card-subtitle">Navigate to any module</div>
+
+        <div class="quick-grid">
+          <a href="search.html" class="quick-card">
+            <span class="quick-icon">🔍</span>
+            <span class="quick-label">Search Users</span>
+          </a>
+          <a href="profile.html" class="quick-card">
+            <span class="quick-icon">✏️</span>
+            <span class="quick-label">Edit Profile</span>
+          </a>
+          <a href="activity.html" class="quick-card">
+            <span class="quick-icon">📜</span>
+            <span class="quick-label">Activity Log</span>
+          </a>
+          <a href="password-ai.html" class="quick-card">
+            <span class="quick-icon">🤖</span>
+            <span class="quick-label">Password AI</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Recent Activity Preview -->
+      <div class="card">
+        <div class="card-title">⚡ Recent Activity</div>
+        <div class="card-subtitle">Your last 5 actions</div>
+        <div id="recentActivity">
+          <div class="empty-state">
+            <div class="empty-icon">⏳</div>
+            <p>Loading activity...</p>
+          </div>
+        </div>
+        <div style="margin-top: 1rem; text-align: center">
+          <a
+            href="activity.html"
+            class="btn btn-ghost"
+            style="width: auto; padding: 0.5rem 1.25rem; font-size: 0.85rem"
+            >View Full History →</a
+          >
+        </div>
+      </div>
+    </main>
+
+    <script src="../js/app.js"></script>
+    <script>
+      if (!Auth.requireAuth()) throw new Error();
+
+      // ── Clock
+      function updateClock() {
+        const now = new Date();
+        document.getElementById("currentDate").textContent = formatDate(
+          now.toISOString(),
+        );
+        document.getElementById("currentTime").textContent =
+          now.toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // ── Init topbar
+      function initTopbar() {
+        const user = Auth.getUser();
+        if (!user) return;
+        const avatarEl = document.getElementById("avatarEl");
+        const usernameEl = document.getElementById("topbarUsername");
+        if (avatarEl) avatarEl.textContent = getInitials(user.username);
+        if (usernameEl) usernameEl.textContent = user.username;
+        document.querySelectorAll(".nav-link").forEach((link) => {
+          if (window.location.href.includes(link.getAttribute("href")))
+            link.classList.add("active");
+        });
+        document.getElementById("logoutBtn")?.addEventListener("click", () => {
+          Auth.clear();
+          window.location.href = "login.html";
+        });
+      }
+      initTopbar();
+
+      // ── Load user data
+      async function loadDashboard() {
+        const { ok, data } = await apiFetch("/dashboard-insights");
+        if (!ok) {
+          Auth.clear();
+          window.location.href = "login.html";
+          return;
+        }
+
+        document.getElementById("welcomeMsg").textContent =
+          `Welcome back, ${data.user.username}! 👋`;
+        document.getElementById("subMsg").textContent =
+          `Here's your control panel — ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}`;
+        document.getElementById("statUsername").textContent =
+          data.user.username;
+        document.getElementById("statEmail").textContent = data.user.email;
+        document.getElementById("statJoined").textContent = data.joinedDate;
+        document.getElementById("statLastLogin").textContent = data.lastLogin;
+      }
+
+      // ── Recent activity
+      async function loadRecentActivity() {
+        const { ok, data } = await apiFetch("/activity");
+        const container = document.getElementById("recentActivity");
+        if (!ok || !data.activities?.length) {
+          container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>No activity yet.</p></div>`;
+          return;
+        }
+
+        const colorMap = {
+          REGISTER: "var(--accent-green)",
+          LOGIN: "var(--accent-cyan)",
+          PROFILE_UPDATE: "var(--accent-amber)",
+        };
+        const iconMap = { REGISTER: "🎉", LOGIN: "🔓", PROFILE_UPDATE: "✏️" };
+
+        container.innerHTML = data.activities
+          .slice(0, 5)
+          .map(
+            (act) => `
+        <div class="activity-item">
+          <div class="activity-dot" style="background:${colorMap[act.action] || "var(--accent-purple)"}"></div>
+          <div class="activity-content">
+            <div class="activity-action">${iconMap[act.action] || "📌"} ${act.action.replace("_", " ")}</div>
+            <div class="activity-detail">${act.details || "—"}</div>
+          </div>
+          <div class="activity-time">${timeAgo(act.timestamp)}</div>
+        </div>
+      `,
+          )
+          .join("");
+      }
+
+      loadDashboard();
+      loadRecentActivity();
+    </script>
+  </body>
+</html>

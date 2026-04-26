@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Search Users — Smart UMS</title>
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <!-- ── Topbar ── -->
+    <nav class="topbar">
+      <a href="dashboard.html" class="topbar-brand">🛡 SMART UMS</a>
+      <div class="topbar-nav">
+        <a href="dashboard.html" class="nav-link">🏠 Dashboard</a>
+        <a href="search.html" class="nav-link active">🔍 Search</a>
+        <a href="profile.html" class="nav-link">✏️ Profile</a>
+        <a href="activity.html" class="nav-link">📜 Activity</a>
+        <a href="password-ai.html" class="nav-link">🤖 Password AI</a>
+      </div>
+      <div class="topbar-user">
+        <div class="user-avatar" id="avatarEl">??</div>
+        <button
+          class="btn btn-ghost btn-danger"
+          id="logoutBtn"
+          style="padding: 0.4rem 0.8rem; font-size: 0.8rem"
+        >
+          Logout
+        </button>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-header-title">🔍 Search Users</h1>
+          <p class="page-header-sub">Find users by username or email</p>
+        </div>
+        <div
+          id="resultCount"
+          style="
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+          "
+        ></div>
+      </div>
+
+      <!-- Search Box -->
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          class="search-input"
+          id="searchInput"
+          placeholder="Type username or email to search (min 2 chars)..."
+          autocomplete="off"
+        />
+      </div>
+
+      <!-- Advanced Filters -->
+      <div
+        style="
+          display: flex;
+          gap: 1rem;
+          margin-bottom: 1.5rem;
+          flex-wrap: wrap;
+          align-items: flex-end;
+        "
+      >
+        <div>
+          <label
+            style="
+              display: block;
+              font-size: 0.8rem;
+              font-weight: 500;
+              margin-bottom: 0.35rem;
+              color: var(--text-secondary);
+            "
+            >Filter by Role</label
+          >
+          <select
+            id="filterType"
+            style="
+              padding: 0.5rem 0.75rem;
+              background: var(--bg-card);
+              border: 1px solid var(--border);
+              border-radius: var(--radius-md);
+              color: var(--text-primary);
+              font-family: var(--font-body);
+              cursor: pointer;
+            "
+          >
+            <option value="">All Roles</option>
+            <option value="user">👤 User</option>
+            <option value="admin">👨‍💼 Admin</option>
+          </select>
+        </div>
+        <div>
+          <label
+            style="
+              display: block;
+              font-size: 0.8rem;
+              font-weight: 500;
+              margin-bottom: 0.35rem;
+              color: var(--text-secondary);
+            "
+            >Filter by Date</label
+          >
+          <select
+            id="filterDate"
+            style="
+              padding: 0.5rem 0.75rem;
+              background: var(--bg-card);
+              border: 1px solid var(--border);
+              border-radius: var(--radius-md);
+              color: var(--text-primary);
+              font-family: var(--font-body);
+              cursor: pointer;
+            "
+          >
+            <option value="">Any Date</option>
+            <option value="1">Last 24 Hours</option>
+            <option value="7">Last 7 Days</option>
+            <option value="30">Last 30 Days</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Alert -->
+      <div class="alert" id="alertMsg"></div>
+
+      <!-- Results -->
+      <div class="card">
+        <div class="card-title">Results</div>
+        <div id="resultsContainer">
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <p>Start typing to search users across the system.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script src="../js/app.js"></script>
+    <script>
+      if (!Auth.requireAuth()) throw new Error();
+
+      // Topbar init
+      (() => {
+        const user = Auth.getUser();
+        const el = document.getElementById("avatarEl");
+        if (el && user) el.textContent = getInitials(user.username);
+        document.getElementById("logoutBtn")?.addEventListener("click", () => {
+          Auth.clear();
+          window.location.href = "login.html";
+        });
+      })();
+
+      const searchInput = document.getElementById("searchInput");
+      const filterType = document.getElementById("filterType");
+      const filterDate = document.getElementById("filterDate");
+      const resultsDiv = document.getElementById("resultsContainer");
+      const resultCountEl = document.getElementById("resultCount");
+      const alertMsg = document.getElementById("alertMsg");
+      let debounceTimer;
+
+      function performSearch() {
+        clearTimeout(debounceTimer);
+        const q = searchInput.value.trim();
+        hideAlert(alertMsg);
+
+        if (q.length < 2) {
+          resultsDiv.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>Type at least 2 characters to search.</p></div>`;
+          resultCountEl.textContent = "";
+          return;
+        }
+
+        resultsDiv.innerHTML = `<div class="empty-state"><div class="empty-icon"><span class="spinner"></span></div><p>Searching...</p></div>`;
+
+        debounceTimer = setTimeout(async () => {
+          let endpoint = `/search?q=${encodeURIComponent(q)}`;
+          if (filterType.value) endpoint += `&filterType=${filterType.value}`;
+          if (filterDate.value) endpoint += `&filterDate=${filterDate.value}`;
+
+          const { ok, data } = await apiFetch(endpoint);
+
+          if (!ok) {
+            showAlert(alertMsg, data.error || "Search failed.");
+            resultsDiv.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠</div><p>Search error.</p></div>`;
+            return;
+          }
+
+          const { results, count } = data;
+          resultCountEl.textContent = count
+            ? `${count} result${count !== 1 ? "s" : ""} found`
+            : "";
+
+          if (!results.length) {
+            resultsDiv.innerHTML = `<div class="empty-state"><div class="empty-icon">🚫</div><p>No users found matching your criteria.</p></div>`;
+            return;
+          }
+
+          resultsDiv.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Member Since</th>
+                <th>Last Login</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${results
+                .map(
+                  (u) => `
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:0.65rem">
+                      <div style="width:32px;height:32px;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-weight:700;font-size:0.8rem;color:#fff;flex-shrink:0">
+                        ${getInitials(u.username)}
+                      </div>
+                      <div>
+                        <div style="font-weight:500;color:var(--text-primary)">${u.username}</div>
+                        <div style="font-size:0.72rem;font-family:var(--font-mono);color:var(--text-muted)">ID: ${u._id.slice(-6)}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style="font-family:var(--font-mono);font-size:0.8rem">${u.email}</td>
+                  <td><span class="badge ${u.role === "admin" ? "badge-red" : "badge-green"}">${u.role === "admin" ? "👨‍💼 Admin" : "👤 User"}</span></td>
+                  <td>${formatDate(u.createdAt)}</td>
+                  <td>${u.lastLogin ? formatDateTime(u.lastLogin) : "—"}</td>
+                </tr>
+              `,
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+        }, 400);
+      }
+
+      searchInput.addEventListener("input", performSearch);
+      filterType.addEventListener("change", performSearch);
+      filterDate.addEventListener("change", performSearch);
+    </script>
+  </body>
+</html>

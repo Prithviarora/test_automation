@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Smart UMS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <!-- TOP NAVIGATION BAR -->
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="topbar">
+    <a href="dashboard.html" class="topbar-brand">
+      ⚙️ Smart UMS
+      <span class="brand-sub">admin panel</span>
+    </a>
+    <nav class="topbar-nav">
+      <a href="dashboard.html" class="nav-link">📊 Dashboard</a>
+      <a href="profile.html" class="nav-link">👤 Profile</a>
+      <a href="admin-dashboard.html" class="nav-link active">⚙️ Admin</a>
+      <a href="activity.html" class="nav-link">📜 Activity</a>
+    </nav>
+    <div class="topbar-user">
+      <div class="user-avatar" id="userAvatar">A</div>
+      <button class="btn btn-ghost" style="padding: 0.5rem 1rem;" onclick="logout()">
+        Logout
+      </button>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <!-- MAIN CONTENT -->
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div class="main-content">
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-header-title">⚙️ Admin Dashboard</h1>
+        <p class="page-header-sub">System Statistics & User Management</p>
+      </div>
+    </div>
+
+    <!-- Alert Messages -->
+    <div id="alertMsg" class="alert"></div>
+
+    <!-- ─── Admin Statistics ─────────────────────────────────────── -->
+    <div class="stat-grid" id="statsGrid" style="display: none;">
+      <div class="stat-card" style="--stat-color: var(--accent-cyan);">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value" id="totalUsers">0</div>
+        <div class="stat-label">Total Users</div>
+      </div>
+      <div class="stat-card" style="--stat-color: var(--accent-blue);">
+        <div class="stat-icon">⚙️</div>
+        <div class="stat-value" id="adminCount">0</div>
+        <div class="stat-label">Admin Accounts</div>
+      </div>
+      <div class="stat-card" style="--stat-color: var(--accent-green);">
+        <div class="stat-icon">👤</div>
+        <div class="stat-value" id="normalUserCount">0</div>
+        <div class="stat-label">Normal Users</div>
+      </div>
+      <div class="stat-card" style="--stat-color: var(--accent-amber);">
+        <div class="stat-icon">📝</div>
+        <div class="stat-value" id="recentUserCount">0</div>
+        <div class="stat-label">Recent Users (7d)</div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+      <button
+        class="btn btn-ghost"
+        id="tabUsers"
+        onclick="switchTab('users')"
+        style="background: rgba(0, 212, 255, 0.08); color: var(--accent-cyan); border: none; padding: 0.5rem 1.5rem;"
+      >
+        👥 User Management
+      </button>
+      <button
+        class="btn btn-ghost"
+        id="tabActivity"
+        onclick="switchTab('activity')"
+        style="border: none; padding: 0.5rem 1.5rem;"
+      >
+        📜 System Activity
+      </button>
+    </div>
+
+    <!-- ─── USER MANAGEMENT TAB ───────────────────────────── -->
+    <div id="usersTab" style="display: block;">
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-title">👥 All Users</div>
+        <div class="card-subtitle">Manage system users and permissions</div>
+        <div style="overflow-x: auto;">
+          <table class="data-table" id="usersTable">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Joined</th>
+                <th>Last Login</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr>
+                <td colspan="6" style="text-align: center; padding: 2rem;">Loading users...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ACTIVITY TAB ──────────────────────────────────── -->
+    <div id="activityTab" style="display: none;">
+      <div class="card">
+        <div class="card-title">📜 System Activity Log</div>
+        <div class="card-subtitle">Real-time activity from all users</div>
+        <div id="activityFeed" style="max-height: 600px; overflow-y: auto;">
+          <p style="text-align: center; color: var(--text-muted); padding: 2rem;">Loading activities...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (for delete) -->
+  <div id="deleteModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 500; display: flex; align-items: center; justify-content: center;">
+    <div class="card" style="max-width: 400px;">
+      <h2 style="margin-bottom: 1rem; color: var(--accent-red);">⚠️ Delete User?</h2>
+      <p style="margin-bottom: 1.5rem; color: var(--text-secondary);">This action cannot be undone. The user account and all associated activities will be permanently deleted.</p>
+      <div style="display: flex; gap: 1rem;">
+        <button class="btn btn-ghost" onclick="closeDeleteModal()" style="flex: 1;">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmDelete()" style="flex: 1;">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/app.js"></script>
+  <script>
+    // ─── Auth Check ───────────────────────────────────────────────
+    Auth.requireLogin();
+    Auth.requireAdmin();
+
+    let userToDelete = null;
+
+    // ─── Initialize ───────────────────────────────────────────────
+    document.addEventListener("DOMContentLoaded", async () => {
+      updateUserAvatar();
+      await loadAdminStats();
+      await loadAllUsers();
+      await loadSystemActivity();
+    });
+
+    // ─── Load Admin Statistics ─────────────────────────────────────
+    async function loadAdminStats() {
+      const { ok, data } = await apiFetch("/admin-dashboard", {
+        method: "GET",
+      });
+
+      if (!ok) {
+        showAlert(document.getElementById("alertMsg"), data.error || "Failed to load stats", "error");
+        return;
+      }
+
+      document.getElementById("totalUsers").textContent = data.totalUsers || 0;
+      document.getElementById("adminCount").textContent = data.admins || 0;
+      document.getElementById("normalUserCount").textContent = data.normalUsers || 0;
+      document.getElementById("recentUserCount").textContent = data.recentUsers?.length || 0;
+      document.getElementById("statsGrid").style.display = "grid";
+    }
+
+    // ─── Load All Users ───────────────────────────────────────────
+    async function loadAllUsers() {
+      const { ok, data } = await apiFetch("/admin/users", {
+        method: "GET",
+      });
+
+      if (!ok) {
+        showAlert(document.getElementById("alertMsg"), data.error || "Failed to load users", "error");
+        return;
+      }
+
+      const tbody = document.getElementById("usersTableBody");
+      tbody.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">No users found</td></tr>`;
+        return;
+      }
+
+      data.forEach((user) => {
+        const joinedDate = formatDate(user.createdAt);
+        const lastLogin = user.lastLogin ? formatDate(user.lastLogin) : "Never";
+        const roleBadge = user.role === "admin" 
+          ? `<span class="badge badge-purple">⚙️ Admin</span>`
+          : `<span class="badge badge-cyan">👤 User</span>`;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td><strong>${user.username}</strong></td>
+          <td>${user.email}</td>
+          <td>${roleBadge}</td>
+          <td>${joinedDate}</td>
+          <td>${lastLogin}</td>
+          <td>
+            <button class="btn btn-danger" onclick="openDeleteModal('${user._id}', '${user.username}')" style="font-size: 0.75rem; padding: 0.4rem 0.8rem;">
+              Delete
+            </button>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    // ─── Load System Activity ──────────────────────────────────────
+    async function loadSystemActivity() {
+      const { ok, data } = await apiFetch("/admin/activity", {
+        method: "GET",
+      });
+
+      if (!ok) {
+        document.getElementById("activityFeed").innerHTML = `<p style="color: var(--accent-red);">Failed to load activities</p>`;
+        return;
+      }
+
+      const feed = document.getElementById("activityFeed");
+      feed.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        feed.innerHTML = `<p style="text-align: center; color: var(--text-muted); padding: 2rem;">No activities yet</p>`;
+        return;
+      }
+
+      data.forEach((activity) => {
+        const dotColor = 
+          activity.action === "LOGIN" ? "var(--accent-green)" :
+          activity.action === "LOGIN_FAILED" ? "var(--accent-red)" :
+          activity.action === "REGISTER" ? "var(--accent-cyan)" :
+          activity.action === "ADMIN_DELETE_USER" ? "var(--accent-red)" :
+          "var(--accent-blue)";
+
+        const item = document.createElement("div");
+        item.className = "activity-item";
+        item.innerHTML = `
+          <div class="activity-dot" style="background: ${dotColor};"></div>
+          <div class="activity-content">
+            <div class="activity-action">${activity.action} — <strong>${activity.userId?.username || 'Unknown'}</strong></div>
+            <div class="activity-detail">${activity.details || "No details"}</div>
+            <div class="activity-time">${timeAgo(activity.timestamp)}</div>
+          </div>
+        `;
+        feed.appendChild(item);
+      });
+    }
+
+    // ─── Tab Switching ────────────────────────────────────────────
+    function switchTab(tab) {
+      const usersTab = document.getElementById("usersTab");
+      const activityTab = document.getElementById("activityTab");
+      const tabUsers = document.getElementById("tabUsers");
+      const tabActivity = document.getElementById("tabActivity");
+
+      if (tab === "users") {
+        usersTab.style.display = "block";
+        activityTab.style.display = "none";
+        tabUsers.style.background = "rgba(0, 212, 255, 0.08)";
+        tabUsers.style.color = "var(--accent-cyan)";
+        tabActivity.style.background = "transparent";
+        tabActivity.style.color = "var(--text-secondary)";
+      } else {
+        usersTab.style.display = "none";
+        activityTab.style.display = "block";
+        tabUsers.style.background = "transparent";
+        tabUsers.style.color = "var(--text-secondary)";
+        tabActivity.style.background = "rgba(0, 212, 255, 0.08)";
+        tabActivity.style.color = "var(--accent-cyan)";
+      }
+    }
+
+    // ─── Delete User Modal ────────────────────────────────────────
+    function openDeleteModal(userId, username) {
+      userToDelete = { userId, username };
+      document.getElementById("deleteModal").style.display = "flex";
+      document.querySelector("#deleteModal .card h2").innerHTML = `⚠️ Delete <strong>${username}</strong>?`;
+    }
+
+    function closeDeleteModal() {
+      document.getElementById("deleteModal").style.display = "none";
+      userToDelete = null;
+    }
+
+    async function confirmDelete() {
+      if (!userToDelete) return;
+
+      const { ok, data } = await apiFetch(`/admin/users/${userToDelete.userId}`, {
+        method: "DELETE",
+      });
+
+      closeDeleteModal();
+
+      if (ok) {
+        showAlert(document.getElementById("alertMsg"), `User ${userToDelete.username} deleted successfully`, "success");
+        await loadAllUsers();
+        await loadAdminStats();
+        await loadSystemActivity();
+      } else {
+        showAlert(document.getElementById("alertMsg"), data.error || "Failed to delete user", "error");
+      }
+    }
+
+    // ─── Logout ────────────────────────────────────────────────────
+    function logout() {
+      Auth.logout();
+      window.location.href = "login.html";
+    }
+
+    // ─── Update User Avatar ───────────────────────────────────────
+    async function updateUserAvatar() {
+      const user = Auth.getUser();
+      if (user) {
+        const initials = getInitials(user.username);
+        document.getElementById("userAvatar").textContent = initials;
+      }
+    }
+  </script>
+</body>
+</html>
